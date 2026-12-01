@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-labelledby="title desc">
+  <title id="title">Ícone noyma</title>
+  <desc id="desc">Símbolo abstrato em grafite com detalhe verde-lima.</desc>
+  <g fill="none" stroke="#ffffff" stroke-width="74" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 78 326 L 78 145 C 78 71 163 34 216 86 L 354 222" />
+    <path d="M 198 218 L 286 306 C 328 348 394 346 432 307 C 454 285 466 257 466 226 L 466 180" />
+  </g>
+  <path d="M 382 48 H 448 C 490 48 524 82 524 124 V 180 C 503 160 482 153 454 153 C 413 153 382 122 382 82 Z" fill="#A6F022" />
+</svg>

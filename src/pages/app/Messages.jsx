@@ -32,7 +32,7 @@ export default function Messages() {
     sent: msgs.filter((m) => m.direction === 'out' && ['sent', 'blocked'].includes(m.status)),
     recebidas: msgs.filter((m) => m.direction === 'in')
   }
-  const limit = PLANS[s.org.plan]?.dailyMessages || 10
+  const limit = PLANS[s.plan]?.dailyMessages || 10
   const today = msgs.filter((m) => m.status === 'sent' && m.sent_at && sameLocalDay(m.sent_at, new Date()) && !['optout_ack', 'system'].includes(m.kind)).length
 
   // Ao abrir "Recebidas", marca como lidas.

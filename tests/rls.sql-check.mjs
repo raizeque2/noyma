@@ -1,8 +1,10 @@
 import { PGlite } from '@electric-sql/pglite'
-// Valida a migra��o + RLS num Postgres em mem�ria (PGlite), com stubs das partes do Supabase.
+// Valida a migração + RLS num Postgres em memória (PGlite), com stubs das partes do Supabase.
 // Rodar: npm run test:sql
 import { readFileSync } from 'node:fs'
-const mig = readFileSync(new URL('../supabase/migrations/0001_init.sql', import.meta.url), 'utf8').replace(/^create extension.*$/gm, '')
+import { readdirSync } from 'node:fs'
+const dir = new URL('../supabase/migrations/', import.meta.url)
+const mig = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, dir), 'utf8')).join(String.fromCharCode(10)).replace(/^create extension.*$/gm, '')
 const db = new PGlite()
 const q = async (sql, label) => { try { const r = await db.query(sql); return r.rows } catch (e) { console.log('FAIL', label || sql.slice(0, 80), '→', e.message); process.exitCode = 1; return null } }
 await db.exec(`
@@ -19,7 +21,7 @@ create role anon; create role authenticated;`)
 await db.exec(mig).then(() => console.log('migração OK')).catch((e) => { console.log('MIGRAÇÃO FALHOU:', e.message); process.exit(1) })
 await db.exec(`grant usage on schema public to anon, authenticated; grant all on all tables in schema public to authenticated;
 insert into auth.users values ('00000000-0000-0000-0000-000000000001','a@x.com','{"name":"Ana"}'),('00000000-0000-0000-0000-000000000002','b@x.com','{"name":"Bia"}');`)
-const as = (uid) => db.exec(`reset role; select set_config('request.uid','${uid}',false); set role authenticated;`)
+const as = (uid) => db.exec(`reset role; select set_config('request.uid','${uid}',false); select set_config('request.jwt.claims','{"role":"authenticated"}',false); set role authenticated;`)
 const U1 = '00000000-0000-0000-0000-000000000001', U2 = '00000000-0000-0000-0000-000000000002'
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1 }
 
@@ -55,7 +57,13 @@ ok(pc && pc[0].org_id === org2, 'ensure_customer na parceira')
 ok(await db.query(`insert into members (org_id,user_id,role) values ('${org1}','${U2}','owner')`).then(() => false, () => true), 'RLS recusa entrar como dono de outra empresa')
 await as(U1); ok((await q(`select * from members where org_id='${org1}'`)).length === 1, 'não dá para se colocar como dono de outra empresa')
 
-await db.exec(`reset role; select set_config('request.uid','',false); set role anon;`)
+await as(U1)
+ok(await db.query(`update orgs set plan='rede' where id='${org1}'`).then(() => false, () => true), 'dono NÃO consegue se dar plano pago')
+ok(await db.query(`update orgs set trial_ends_at=now()+interval '90 days' where id='${org1}'`).then(() => false, () => true), 'dono NÃO consegue esticar o teste')
+await q(`update orgs set name='Alagoas Motos LTDA' where id='${org1}'`, 'dono edita o nome normalmente')
+ok((await q(`select trial_ends_at > now() + interval '6 days' as t from orgs where id='${org1}'`))[0].t, 'empresa nova nasce com 7 dias de teste')
+ok((await q(`select * from billing_config`)).length === 0, 'usuário NÃO lê o segredo do webhook')
+await db.exec(`reset role; select set_config('request.uid','',false); select set_config('request.jwt.claims','{"role":"anon"}',false); set role anon;`)
 const [{ public_tracking: t }] = await q(`select public_tracking('${tok}')`)
 ok(t.customer.first_name === 'Marcos' && t.vehicle.plate === 'QLE-***2', 'link público: primeiro nome e placa mascarada')
 ok(!JSON.stringify(t).includes('5582'), 'link público não expõe telefone')

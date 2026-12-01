@@ -30,7 +30,7 @@ export default function Dashboard({ onNew }) {
   const ready = own.filter((o) => o.stage_key === 'ready')
   const out = msgs.filter((m) => m.direction === 'out')
   const sentToday = out.filter((m) => m.status === 'sent' && m.sent_at && sameLocalDay(m.sent_at, new Date()) && !['optout_ack', 'system'].includes(m.kind)).length
-  const limit = PLANS[s.org.plan]?.dailyMessages || 10
+  const limit = PLANS[s.plan]?.dailyMessages || 10
   const npsAvg = nps.length ? nps.reduce((a, n) => a + n.score, 0) / nps.length : 0
   const created = perDay(own, 'created_at')
   const sent = perDay(out.filter((m) => m.status === 'sent'), 'sent_at')
@@ -44,7 +44,7 @@ export default function Dashboard({ onNew }) {
   const kpis = [
     { label: 'OS em andamento', value: open.length, sub: `${created.reduce((a, b) => a + b, 0)} abertas em 7 dias`, spark: created, trend: pct(created.slice(4).reduce((a, b) => a + b, 0), created.slice(0, 3).reduce((a, b) => a + b, 0)) },
     { label: 'Prontas para retirada', value: ready.length, sub: 'aguardando o cliente', spark: perDay(ready, 'updated_at') },
-    { label: 'Mensagens hoje', value: sentToday, sub: `de ${limit} do plano ${PLANS[s.org.plan]?.label}`, spark: sent, meter: sentToday / limit },
+    { label: 'Mensagens hoje', value: sentToday, sub: `de ${limit} do plano ${PLANS[s.plan]?.label}`, spark: sent, meter: sentToday / limit },
     { label: 'NPS médio', value: npsAvg, sub: `${nps.length} avaliações`, spark: nps.slice(-7).map((n) => n.score), fmt: (v) => v.toFixed(1).replace('.', ',') }
   ]
 

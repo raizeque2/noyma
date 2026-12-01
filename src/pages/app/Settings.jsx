@@ -4,9 +4,9 @@ import { motion, AnimatePresence } from 'motion/react'
 import { ArrowUp, ArrowDown, Trash2, Plus, ShieldAlert, Download, Smartphone, Save, UserPlus } from 'lucide-react'
 import { useSession } from '../../session.jsx'
 import { useData, Seg, Field, Switch, useToast, ease, Modal } from '../../ui/ui.jsx'
-import { listStages, updateStageDef, addStage, moveStage, deleteStage, updateOrg, listMembers, addMember, updateMember, removeMember, listOrders, toCSV, download } from '../../data/api.js'
+import { listStages, updateStageDef, addStage, moveStage, deleteStage, updateOrg, listMembers, addMember, updateMember, removeMember, listOrders, toCSV, download, checkoutUrl } from '../../data/api.js'
 import { isDemo, supabase } from '../../data/db.js'
-import { PLANS, ROLES, ORG_TYPES } from '../../core/schema.js'
+import { PLANS, ROLES, ORG_TYPES, trialDaysLeft } from '../../core/schema.js'
 import { DEFAULT_WINDOW } from '../../core/engine.js'
 
 const TABS = [
@@ -144,11 +144,11 @@ function Team() {
   const { data: members } = useData(() => listMembers(s.orgId), [s.orgId])
   const [open, setOpen] = useState(false)
   const [f, setF] = useState({ name: '', email: '', role: 'mechanic', password: '' })
-  const limit = PLANS[s.org.plan]?.users || 3
+  const limit = PLANS[s.plan]?.users || 3
   async function add(e) {
     e.preventDefault()
     try {
-      if ((members || []).length >= limit) throw new Error(`O plano ${PLANS[s.org.plan].label} permite até ${limit} usuários`)
+      if ((members || []).length >= limit) throw new Error(`O plano ${PLANS[s.plan].label} permite até ${limit} usuários`)
       await addMember(s.orgId, f); setOpen(false); setF({ name: '', email: '', role: 'mechanic', password: '' }); toast('Pessoa adicionada')
     } catch (err) { toast(err.message, 'error') }
   }
@@ -184,22 +184,40 @@ function Team() {
 function Plan() {
   const s = useSession()
   const toast = useToast()
+  const days = trialDaysLeft(s.org)
+  const late = s.org.subscription_status === 'late'
+  async function subscribe(k) {
+    const url = await checkoutUrl(k, s.orgId)
+    if (url) return window.open(url, '_blank', 'noopener')
+    if (!isDemo) return toast('Pagamento ainda não configurado. Fale com o suporte.', 'error')
+    await updateOrg(s.orgId, { plan: k, subscription_status: k === 'free' ? 'none' : 'active' })
+    toast(`Plano ${PLANS[k].label} ativado (demonstração)`)
+  }
   return (
-    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 14 }}>
-      {Object.entries(PLANS).map(([k, p]) => (
-        <div key={k} className={k === s.org.plan ? 'card-dark' : 'card'} style={{ position: 'relative' }}>
-          <div className="row between"><b>{p.label}</b>{k === s.org.plan && <span className="badge lime">Atual</span>}</div>
-          <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-.04em', margin: '12px 0 4px' }}>R${p.price}<span className="small" style={{ opacity: 0.6, fontWeight: 400 }}>/mês</span></div>
-          <p className="small" style={{ opacity: 0.75 }}>{p.dailyMessages} mensagens/dia · {p.users} usuários</p>
-          {k !== s.org.plan && (
-            <button className="btn btn-light btn-sm" style={{ marginTop: 16 }} onClick={async () => {
-              if (!isDemo) return toast('Pagamento pela Cakto em breve. Fale com o suporte para mudar de plano.')
-              await updateOrg(s.orgId, { plan: k }); toast(`Plano ${p.label} ativado (demonstração)`)
-            }}>{isDemo ? 'Testar este plano' : 'Mudar plano'}</button>
-          )}
+    <div className="col" style={{ gap: 14 }}>
+      {days != null && (
+        <div className={'notice' + (days > 0 ? ' info' : '')}>
+          <span>{days > 0 ? <>Você está no <b>teste grátis do Pro</b>: faltam <b>{days} {days === 1 ? 'dia' : 'dias'}</b>. Assine para não voltar ao limite do Grátis.</> : <>Seu teste acabou e a empresa está no <b>Grátis</b> (10 mensagens por dia). Assine para voltar ao Pro.</>}</span>
         </div>
-      ))}
-      <p className="tiny muted" style={{ gridColumn: '1 / -1' }}>A cobrança automática (Cakto) entra numa próxima fase. Hoje o plano só define os limites.</p>
+      )}
+      {late && <div className="notice"><span>O pagamento da assinatura está <b>atrasado</b>. Atualize o cartão no e-mail da Cakto para não perder o plano.</span></div>}
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 14 }}>
+        {Object.entries(PLANS).map(([k, p]) => {
+          const current = k === s.plan
+          const paid = k === s.org.plan && k !== 'free'
+          return (
+            <div key={k} className={current ? 'card-dark' : 'card'} style={{ position: 'relative' }}>
+              <div className="row between"><b>{p.label}</b>{current && <span className="badge lime">{paid ? 'Assinado' : days > 0 && k === 'pro' ? 'Em teste' : 'Atual'}</span>}</div>
+              <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-.04em', margin: '12px 0 4px' }}>R${p.price}<span className="small" style={{ opacity: 0.6, fontWeight: 400 }}>/mês</span></div>
+              <p className="small" style={{ opacity: 0.75 }}>{p.dailyMessages} mensagens/dia · {p.users} usuários</p>
+              {k !== 'free' && !paid && s.canManage && (
+                <button className={'btn btn-sm ' + (current ? 'btn-lime' : 'btn-dark')} style={{ marginTop: 16 }} onClick={() => subscribe(k)}>Assinar {p.label}</button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <p className="tiny muted">Pagamento mensal pela Cakto (cartão ou Pix). O plano é liberado sozinho assim que o pagamento é aprovado. Para cancelar, use o e-mail da Cakto.</p>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 // Operações do domínio. Tudo passa pela interface `db`; só login e link público mudam entre local e Supabase.
 import { db, dbReady, isDemo, supabase } from './db.js'
-import { DEFAULT_STAGES, FINAL_STAGE, TOKEN_GRACE_DAYS, generateToken, normalizePhone, validateOrder, maskPlate, firstName } from '../core/schema.js'
+import { TRIAL_DAYS, DEFAULT_STAGES, FINAL_STAGE, TOKEN_GRACE_DAYS, generateToken, normalizePhone, validateOrder, maskPlate, firstName } from '../core/schema.js'
 import { enqueue, render, templateVars, OPTIN_TEXT, OPTIN_BUTTONS, NPS_TEXT, processQueue, handleInbound, DEFAULT_WINDOW } from '../core/engine.js'
 
 export const baseUrl = () => window.location.origin
@@ -84,6 +84,7 @@ export async function createOrg({ name, type = 'dealership', plan = 'free' }, us
   }
   const org = await db.insert('orgs', {
     name, type, plan, code: orgCode(), wa_provider: 'simulator', wa_number: '',
+    trial_ends_at: new Date(Date.now() + TRIAL_DAYS * 864e5).toISOString(), subscription_status: 'none',
     send_window: DEFAULT_WINDOW, brand_color: '#a3e635', webhook_url: ''
   })
   await db.insert('members', { org_id: org.id, user_id: user.id, role, name: user.name, email: user.email })
@@ -430,3 +431,11 @@ export async function listActivity(orgId, limit = 12) {
   })
 }
 export const markRead = (id) => db.update('messages', id, { read: true })
+
+// ================= Assinatura (Cakto) =================
+/** Link do checkout da Cakto já marcado com a empresa (volta no webhook como `callback`). */
+export async function checkoutUrl(plan, orgId) {
+  if (isDemo) return null
+  const { data } = await supabase.from('billing_offers').select('checkout_url').eq('plan', plan).maybeSingle()
+  return data?.checkout_url ? `${data.checkout_url}${data.checkout_url.includes('?') ? '&' : '?'}callback=${encodeURIComponent(orgId)}` : null
+}

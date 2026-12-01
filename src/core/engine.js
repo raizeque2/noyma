@@ -1,6 +1,6 @@
 // Motor de mensagens: fila, consentimento, horário, limite por plano e respostas do cliente.
 // Funciona sobre a interface `db` (local no navegador ou Supabase no servidor).
-import { PLANS, firstName } from './schema.js'
+import { PLANS, firstName, effectivePlan } from './schema.js'
 
 // Respostas imediatas a uma mensagem do cliente: ignoram janela e limite (são poucas e esperadas).
 const REPLY_KINDS = new Set(['optout_ack', 'system'])
@@ -94,7 +94,7 @@ export function holdReason({ msg, customer, org, sentToday, now = new Date() }) 
   if (customer.consent === 'opted_out' && msg.kind !== 'optout_ack') return 'Cliente pediu para SAIR'
   if (customer.consent !== 'opted_in' && !PRE_CONSENT_KINDS.has(msg.kind)) return 'Aguardando o cliente autorizar (SIM)'
   if (REPLY_KINDS.has(msg.kind)) return null
-  const limit = PLANS[org?.plan]?.dailyMessages ?? PLANS.free.dailyMessages
+  const limit = PLANS[effectivePlan(org, now)].dailyMessages
   if (sentToday >= limit) return `Limite do plano atingido hoje (${limit} mensagens)`
   if (!inSendWindow(org?.send_window, now)) return 'Fora do horário de envio'
   return null

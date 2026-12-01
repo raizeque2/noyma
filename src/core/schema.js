@@ -6,6 +6,20 @@ export const PLANS = {
   rede: { label: 'Rede', dailyMessages: 2000, price: 449, users: 100 }
 }
 
+export const TRIAL_DAYS = 7
+export const TRIAL_PLAN = 'pro'
+
+/** Plano em vigor: o assinado; sem assinatura, o Pro durante o teste; depois, o Grátis. */
+export function effectivePlan(org, now = new Date()) {
+  if (org?.plan && org.plan !== 'free' && PLANS[org.plan]) return org.plan
+  return org?.trial_ends_at && new Date(org.trial_ends_at) > now ? TRIAL_PLAN : 'free'
+}
+
+export function trialDaysLeft(org, now = new Date()) {
+  if (!org?.trial_ends_at || (org.plan && org.plan !== 'free')) return null
+  return Math.max(0, Math.ceil((new Date(org.trial_ends_at) - now) / 864e5))
+}
+
 export const ROLES = { owner: 'Dono', admin: 'Admin', consultant: 'Consultor', mechanic: 'Mecânico' }
 export const ORG_TYPES = { dealership: 'Concessionária / oficina', protection: 'Proteção veicular' }
 

@@ -52,7 +52,7 @@ export default function Auth({ mode }) {
         <Link to="/"><img src="/logo.png" alt="Noyma" height="32" style={{ height: 32, width: 'auto' }} /></Link>
         <motion.form onSubmit={submit} className="col" style={{ gap: 16, marginTop: 'auto', marginBottom: 'auto', width: '100%', maxWidth: 400 }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}>
           <h1 style={{ fontSize: 36 }}>{title}</h1>
-          <p className="muted" style={{ fontSize: 14.5, marginBottom: 8 }}>{mode === 'login' ? 'Entre para acompanhar suas OS.' : 'Plano grátis com 10 mensagens por dia. Sem cartão.'}</p>
+          <p className="muted" style={{ fontSize: 14.5, marginBottom: 8 }}>{mode === 'login' ? 'Entre para acompanhar suas OS.' : '7 dias do plano Pro grátis. Sem cartão.'}</p>
           {mode === 'signup' && !onlyCompany && <Field label="Seu nome"><input className="input" required value={f.name} onChange={set('name')} autoComplete="name" /></Field>}
           {!onlyCompany && <Field label="E-mail"><input className="input" type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></Field>}
           {!onlyCompany && <Field label="Senha" hint={mode === 'signup' ? 'Mínimo de 8 caracteres' : null}><input className="input" type="password" required minLength={mode === 'signup' ? 8 : 1} value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></Field>}

@@ -36,7 +36,7 @@ export async function seedDemo() {
   const user = await db.insert('users', { email: DEMO.email, name: 'Ryan', salt, pass_hash })
 
   const org = await createOrg({ name: 'Alagoas Motos', type: 'dealership' }, user)
-  await db.update('orgs', org.id, { wa_number: '5582990000000', code: 'ALAG01' })
+  await db.update('orgs', org.id, { wa_number: '5582990000000', code: 'ALAG01', trial_ends_at: ago(-24 * 5) })
   const partner = await createOrg({ name: 'Protege Mais (fictícia)', type: 'protection' }, user, 'admin')
   await db.update('orgs', partner.id, { code: 'PROT02', brand_color: '#60a5fa' })
   await db.insert('org_links', { from_org: partner.id, to_org: org.id, status: 'active' })

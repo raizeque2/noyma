@@ -48,9 +48,10 @@ export default function Landing() {
           Cada etapa da moto vira uma mensagem no WhatsApp e um link de rastreio, como entrega de encomenda. O cliente aprova o orçamento pelo celular e para de ligar perguntando "e aí, ficou pronta?".
         </motion.p>
         <motion.div className="row wrap" style={{ gap: 12, marginTop: 30 }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.2 }}>
-          <Link to="/criar-conta" className="btn btn-dark btn-lg">Começar grátis <ArrowRight size={18} /></Link>
+          <Link to="/criar-conta" className="btn btn-dark btn-lg">Testar 7 dias grátis <ArrowRight size={18} /></Link>
           <button className="btn btn-light btn-lg" onClick={demo} disabled={busy}>{busy ? 'Abrindo…' : 'Ver demonstração'}</button>
         </motion.div>
+        <motion.p className="small muted" style={{ marginTop: 14 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>7 dias do plano Pro grátis. Sem cartão de crédito.</motion.p>
       </section>
 
       <section style={{ position: 'relative', marginTop: 56 }}>
@@ -160,7 +161,8 @@ export default function Landing() {
       <section id="planos" className="lp-wrap" style={{ paddingTop: 110 }}>
         <Reveal style={{ textAlign: 'center' }}>
           <span className="tag">Planos</span>
-          <h2 className="lp-h2" style={{ marginTop: 18 }}>Comece grátis. Cresça quando precisar.</h2>
+          <h2 className="lp-h2" style={{ marginTop: 18 }}>Mensalidade fixa. Teste 7 dias grátis.</h2>
+          <p className="muted" style={{ marginTop: 12 }}>Sem fidelidade e sem cartão para testar. Pague só se fizer sentido para a sua oficina.</p>
         </Reveal>
         <div className="lp-plans">
           {Object.entries(PLANS).map(([k, p], i) => (
@@ -178,7 +180,7 @@ export default function Landing() {
                   {k !== 'free' && <li><Check size={16} /> Conexões com parceiros</li>}
                   {k === 'rede' && <li><Check size={16} /> API oficial do WhatsApp (Meta)</li>}
                 </ul>
-                <Link to="/criar-conta" className={'btn ' + (k === 'pro' ? 'btn-lime' : 'btn-dark')} style={{ width: '100%', marginTop: 22 }}>Começar</Link>
+                <Link to="/criar-conta" className={'btn ' + (k === 'pro' ? 'btn-lime' : 'btn-dark')} style={{ width: '100%', marginTop: 22 }}>{k === 'free' ? 'Começar grátis' : 'Testar 7 dias grátis'}</Link>
               </div>
             </Reveal>
           ))}
@@ -200,9 +202,9 @@ export default function Landing() {
           <GlassWave style={{ inset: 0, opacity: 0.9 }} />
           <div style={{ position: 'relative', maxWidth: 560 }}>
             <h2 className="lp-h2" style={{ color: '#fff' }}>Teste hoje com a sua oficina</h2>
-            <p style={{ color: 'rgba(255,255,255,.75)', marginTop: 14, lineHeight: 1.6 }}>Plano grátis, sem cartão. Em 5 minutos sua primeira OS já avisa o cliente.</p>
+            <p style={{ color: 'rgba(255,255,255,.75)', marginTop: 14, lineHeight: 1.6 }}>7 dias do Pro grátis, sem cartão. Em 5 minutos sua primeira OS já avisa o cliente.</p>
             <div className="row wrap" style={{ marginTop: 26 }}>
-              <Link to="/criar-conta" className="btn btn-lime btn-lg">Criar conta grátis <ArrowRight size={18} /></Link>
+              <Link to="/criar-conta" className="btn btn-lime btn-lg">Começar meu teste grátis <ArrowRight size={18} /></Link>
               <button className="btn btn-lg" style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }} onClick={demo}>Ver demonstração</button>
             </div>
           </div>
@@ -259,6 +261,7 @@ function Feature({ tag, title, text, bullets, children }) {
 }
 
 const FAQ = [
+  ['Como funciona o teste grátis?', 'Ao criar a conta você ganha 7 dias do plano Pro, sem cartão. No fim do teste, assine o Pro ou o Rede com mensalidade fixa (cartão ou Pix, pela Cakto) ou continue no Grátis, com 10 mensagens por dia. Nada é apagado.'],
   ['Preciso da API oficial do WhatsApp?', 'Não para começar. O Noyma conecta um número seu lendo um QR code, como o WhatsApp Web. Esse modo não é oficial e o WhatsApp pode banir o número, principalmente com envio em massa. Por isso recomendamos um chip dedicado só para a oficina e, quando o volume crescer, a API oficial da Meta. A troca é só de configuração.'],
   ['Como o Noyma protege o meu número?', 'A primeira mensagem pede autorização (SIM). Quem responde SAIR nunca mais recebe. As mensagens saem só em horário comercial, com limite diário e intervalo entre envios, e só para quem deixou a moto na oficina.'],
   ['E a LGPD?', 'O cliente autoriza pelo próprio WhatsApp e o registro fica guardado. O link público mostra só o primeiro nome, a placa mascarada e as etapas que você escolheu mostrar, e expira depois da entrega.'],

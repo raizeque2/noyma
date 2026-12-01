@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { LayoutGrid, Wrench, Users, MessageCircle, Link2, Settings, Plus, Bell, LogOut, ChevronDown, Check, FlaskConical } from 'lucide-react'
+import { LayoutGrid, Wrench, Users, MessageCircle, Link2, Settings, Plus, Bell, LogOut, ChevronDown, Check, FlaskConical, Sparkles } from 'lucide-react'
 import { useSession } from '../../session.jsx'
 import { Avatar, spring, useData, ease } from '../../ui/ui.jsx'
 import { listMessages, runSimulator } from '../../data/api.js'
 import { isDemo } from '../../data/db.js'
-import { ROLES } from '../../core/schema.js'
+import { ROLES, trialDaysLeft } from '../../core/schema.js'
 import NewOrder from './NewOrder.jsx'
 
 const Dashboard = lazy(() => import('./Dashboard.jsx'))
@@ -66,6 +66,7 @@ export default function Shell() {
       <main className="main">
         <TopBar />
         {isDemo && <DemoRibbon />}
+        {s.canManage && <TrialBanner org={s.org} />}
         <AnimatePresence mode="wait">
           <motion.div key={loc.pathname.split('/').slice(0, 3).join('/')} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease }}>
             <Suspense fallback={<PageSkeleton />}>
@@ -101,6 +102,18 @@ function DemoRibbon() {
     <div className="notice info" style={{ marginBottom: 18, alignItems: 'center' }}>
       <FlaskConical size={18} style={{ flex: 'none' }} />
       <span><b>Modo demonstração.</b> Dados fictícios salvos só neste navegador. O WhatsApp é simulado: responda como cliente em <NavLink to="/app/mensagens" style={{ textDecoration: 'underline' }}>Mensagens</NavLink>.</span>
+    </div>
+  )
+}
+
+function TrialBanner({ org }) {
+  const days = trialDaysLeft(org)
+  if (days == null) return null
+  return (
+    <div className={'notice' + (days > 0 ? ' info' : '')} style={{ marginBottom: 18, alignItems: 'center' }}>
+      <Sparkles size={18} style={{ flex: 'none' }} />
+      <span className="grow">{days > 0 ? <>Teste grátis do <b>Pro</b>: {days === 1 ? 'último dia' : `faltam ${days} dias`}.</> : <>Seu teste acabou. A empresa está no <b>Grátis</b> (10 mensagens por dia).</>}</span>
+      <NavLink to="/app/config?aba=plano" className="btn btn-dark btn-sm">Assinar</NavLink>
     </div>
   )
 }

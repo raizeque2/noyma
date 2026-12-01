@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { currentUser, memberships, signOut } from './data/api.js'
+import { effectivePlan } from './core/schema.js'
 
 const Ctx = createContext(null)
 export const useSession = () => useContext(Ctx)
@@ -27,6 +28,7 @@ export function SessionProvider({ children }) {
   const value = {
     ...state,
     org: current?.org || null,
+    plan: effectivePlan(current?.org),
     role: current?.role || null,
     member: current || null,
     canManage: ['owner', 'admin'].includes(current?.role),
